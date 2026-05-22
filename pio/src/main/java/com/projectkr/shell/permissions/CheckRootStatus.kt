@@ -10,6 +10,7 @@ import androidx.core.content.PermissionChecker
 import com.omarea.common.shell.KeepShellPublic
 import com.omarea.common.ui.DialogHelper
 import com.projectkr.shell.R
+import com.omarea.krscript.R as KrR
 import kotlin.system.exitProcess
 
 /**
@@ -23,8 +24,9 @@ public class CheckRootStatus(var context: Context, private var next: Runnable? =
     var therad: Thread? = null
     public fun forceGetRoot() {
         if (lastCheckResult) {
-            if (next != null) {
-                myHandler.post(next)
+            val r = next
+            if (r != null) {
+                myHandler.post(r)
             }
         } else {
             var completed = false
@@ -37,8 +39,9 @@ public class CheckRootStatus(var context: Context, private var next: Runnable? =
                 completed = true
 
                 if (lastCheckResult) {
-                    if (next != null) {
-                        myHandler.post(next)
+                    val r = next
+                    if (r != null) {
+                        myHandler.post(r)
                     }
                 } else {
                     myHandler.post {
@@ -58,9 +61,10 @@ public class CheckRootStatus(var context: Context, private var next: Runnable? =
                                     //android.os.Process.killProcess(android.os.Process.myPid())
                                 }
                         if (context.resources.getBoolean(R.bool.force_root) != true) {
-                            builder.setNeutralButton(R.string.btn_skip) { _, _ ->
-                                if (next != null) {
-                                    myHandler.post(next)
+                            builder.setNeutralButton(KrR.string.btn_skip) { _, _ ->
+                                val r = next
+                                if (r != null) {
+                                    myHandler.post(r)
                                 }
                             }
                         }

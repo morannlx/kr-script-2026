@@ -3,6 +3,7 @@ package com.omarea.krscript.ui
 import android.content.Context
 import android.view.View
 import android.widget.ImageView
+import androidx.core.content.ContextCompat
 import com.omarea.krscript.R
 import com.omarea.krscript.model.PickerNode
 
@@ -11,6 +12,6 @@ class ListItemPicker(context: Context, config: PickerNode) : ListItemClickable(c
 
     init {
         widgetView?.visibility = View.VISIBLE
-        widgetView?.setImageDrawable(context.getDrawable(R.drawable.kr_picker))
+        widgetView?.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.kr_picker))
     }
 }

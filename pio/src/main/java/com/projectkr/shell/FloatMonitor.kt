@@ -13,6 +13,7 @@ import android.view.*
 import android.view.WindowManager.LayoutParams
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.omarea.shell.units.BatteryUnit
 import com.projectkr.shell.R
 import com.projectkr.shell.ui.FloatMonitorBatteryView
@@ -232,13 +233,13 @@ class FloatMonitor(context: Context) {
             if (batteryStatus.temperature >= 54) {
                 temperatureText!!.setTextColor(Color.rgb(255, 15, 0))
             } else if (batteryStatus.temperature >= 49) {
-                temperatureText!!.setTextColor(mContext!!.resources.getColor(R.color.color_load_veryhight))
+                temperatureText!!.setTextColor(ContextCompat.getColor(mContext!!, R.color.color_load_veryhight))
             } else if (batteryStatus.temperature >= 44) {
-                temperatureText!!.setTextColor(mContext!!.resources.getColor(R.color.color_load_hight))
+                temperatureText!!.setTextColor(ContextCompat.getColor(mContext!!, R.color.color_load_hight))
             } else if (batteryStatus.temperature > 34) {
-                temperatureText!!.setTextColor(mContext!!.resources.getColor(R.color.color_load_mid))
+                temperatureText!!.setTextColor(ContextCompat.getColor(mContext!!, R.color.color_load_mid))
             } else {
-                temperatureText!!.setTextColor(mContext!!.resources.getColor(R.color.color_load_low))
+                temperatureText!!.setTextColor(ContextCompat.getColor(mContext!!, R.color.color_load_low))
             }
 
             val layoutParams = view!!.layoutParams

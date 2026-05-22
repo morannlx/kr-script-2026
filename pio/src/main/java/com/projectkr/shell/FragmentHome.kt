@@ -6,18 +6,19 @@ import android.content.Context.ACTIVITY_SERVICE
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
-import com.google.android.material.snackbar.Snackbar
-import androidx.fragment.app.Fragment
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.GridView
+import android.widget.TextView
 import android.widget.Toast
+import com.google.android.material.snackbar.Snackbar
 import com.omarea.common.shell.KeepShellPublic
 import com.projectkr.shell.ui.AdapterCpuCores
+import com.projectkr.shell.ui.RamChatView
 import com.projectkr.shell.utils.CpuFrequencyUtils
 import com.projectkr.shell.utils.GpuUtils
-import kotlinx.android.synthetic.main.fragment_home.*
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.*
@@ -39,11 +40,39 @@ class FragmentHome : androidx.fragment.app.Fragment() {
     private lateinit var spf: SharedPreferences
     private var myHandler = Handler()
 
+    private lateinit var homeClearRam: View
+    private lateinit var homeRaminfoText: TextView
+    private lateinit var homeRaminfo: RamChatView
+    private lateinit var homeClearSwap: View
+    private lateinit var homeZramsizeText: TextView
+    private lateinit var homeSwapstateChat: RamChatView
+    private lateinit var homeGpuFreq: TextView
+    private lateinit var homeGpuLoad: TextView
+    private lateinit var homeGpuChat: RamChatView
+    private lateinit var cpuCoreCount: TextView
+    private lateinit var cpuCoreTotalLoad: TextView
+    private lateinit var homeCpuChat: RamChatView
+    private lateinit var cpuCoreList: GridView
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        home_clear_ram.setOnClickListener {
-            home_raminfo_text.text = getString(R.string.please_wait)
+        homeClearRam = view.findViewById(R.id.home_clear_ram)
+        homeRaminfoText = view.findViewById(R.id.home_raminfo_text)
+        homeRaminfo = view.findViewById(R.id.home_raminfo)
+        homeClearSwap = view.findViewById(R.id.home_clear_swap)
+        homeZramsizeText = view.findViewById(R.id.home_zramsize_text)
+        homeSwapstateChat = view.findViewById(R.id.home_swapstate_chat)
+        homeGpuFreq = view.findViewById(R.id.home_gpu_freq)
+        homeGpuLoad = view.findViewById(R.id.home_gpu_load)
+        homeGpuChat = view.findViewById(R.id.home_gpu_chat)
+        cpuCoreCount = view.findViewById(R.id.cpu_core_count)
+        cpuCoreTotalLoad = view.findViewById(R.id.cpu_core_total_load)
+        homeCpuChat = view.findViewById(R.id.home_cpu_chat)
+        cpuCoreList = view.findViewById(R.id.cpu_core_list)
+
+        homeClearRam.setOnClickListener {
+            homeRaminfoText.text = getString(R.string.please_wait)
             Thread(Runnable {
                 KeepShellPublic.doCmdSync("sync\n" + "echo 3 > /proc/sys/vm/drop_caches\n" + "echo 1 > /proc/sys/vm/compact_memory")
                 myHandler.postDelayed({
@@ -55,8 +84,8 @@ class FragmentHome : androidx.fragment.app.Fragment() {
                 }, 600)
             }).start()
         }
-        home_clear_swap.setOnClickListener {
-            home_zramsize_text.text = getString(R.string.please_wait)
+        homeClearSwap.setOnClickListener {
+            homeZramsizeText.text = getString(R.string.please_wait)
             Thread(Runnable {
                 KeepShellPublic.doCmdSync("sync\n" + "echo 1 > /proc/sys/vm/compact_memory")
                 myHandler.postDelayed({
@@ -110,26 +139,25 @@ class FragmentHome : androidx.fragment.app.Fragment() {
             activityManager!!.getMemoryInfo(info)
             val totalMem = (info.totalMem / 1024 / 1024f).toInt()
             val availMem = (info.availMem / 1024 / 1024f).toInt()
-            home_raminfo_text.text = "${((totalMem - availMem) * 100 / totalMem)}% (${totalMem / 1024 + 1}GB)"
-            home_raminfo.setData(totalMem.toFloat(), availMem.toFloat())
+            homeRaminfoText.text = "${((totalMem - availMem) * 100 / totalMem)}% (${totalMem / 1024 + 1}GB)"
+            homeRaminfo.setData(totalMem.toFloat(), availMem.toFloat())
             val swapInfo = KeepShellPublic.doCmdSync("free -m | grep Swap")
             if (swapInfo.contains("Swap")) {
                 try {
                     val swapInfos = swapInfo.substring(swapInfo.indexOf(" "), swapInfo.lastIndexOf(" ")).trim()
                     if (Regex("[\\d]{1,}[\\s]{1,}[\\d]{1,}").matches(swapInfos)) {
                         val total = swapInfos.substring(0, swapInfos.indexOf(" ")).trim().toInt()
-                        val use = swapInfos.substring(swapInfos.indexOf(" ")).trim().toInt()
+                        val use = swapInfos.substring(swapInfo.indexOf(" ")).trim().toInt()
                         val free = total - use
-                        home_swapstate_chat.setData(total.toFloat(), free.toFloat())
+                        homeSwapstateChat.setData(total.toFloat(), free.toFloat())
                         if (total > 99) {
-                            home_zramsize_text.text = "${(use * 100.0 / total).toInt()}% (${format1(total / 1024.0)}GB)"
+                            homeZramsizeText.text = "${(use * 100.0 / total).toInt()}% (${format1(total / 1024.0)}GB)"
                         } else {
-                            home_zramsize_text.text = "${(use * 100.0 / total).toInt()}% (${total}MB)"
+                            homeZramsizeText.text = "${(use * 100.0 / total).toInt()}% (${total}MB)"
                         }
                     }
                 } catch (ex: java.lang.Exception) {
                 }
-                // home_swapstate.text = swapInfo.substring(swapInfo.indexOf(" "), swapInfo.lastIndexOf(" ")).trim()
             } else {
             }
         } catch (ex: Exception) {
@@ -168,27 +196,27 @@ class FragmentHome : androidx.fragment.app.Fragment() {
         val gpuLoad = GpuUtils.getGpuLoad()
         myHandler.post {
             try {
-                cpu_core_count.text = String.format(getString(R.string.monitor_core_count), coreCount)
+                cpuCoreCount.text = String.format(getString(R.string.monitor_core_count), coreCount)
 
-                home_gpu_freq.text = gpuFreq
-                home_gpu_load.text = String.format(getString(R.string.monitor_laod), gpuLoad)
+                homeGpuFreq.text = gpuFreq
+                homeGpuLoad.text = String.format(getString(R.string.monitor_laod), gpuLoad)
                 if (gpuLoad > -1) {
-                    home_gpu_chat.setData(100.toFloat(), (100 - gpuLoad).toFloat())
+                    homeGpuChat.setData(100.toFloat(), (100 - gpuLoad).toFloat())
                 }
                 if (loads.containsKey(-1)) {
-                    cpu_core_total_load.text = String.format(getString(R.string.monitor_laod), loads.get(-1)!!.toInt())
-                    home_cpu_chat.setData(100.toFloat(), (100 - loads.get(-1)!!.toInt()).toFloat())
+                    cpuCoreTotalLoad.text = String.format(getString(R.string.monitor_laod), loads.get(-1)!!.toInt())
+                    homeCpuChat.setData(100.toFloat(), (100 - loads.get(-1)!!.toInt()).toFloat())
                 }
-                if (cpu_core_list.adapter == null) {
+                if (cpuCoreList.adapter == null) {
                     if (cores.size < 6) {
-                        cpu_core_list.numColumns = 2
+                        cpuCoreList.numColumns = 2
                     }
-                    cpu_core_list.adapter = AdapterCpuCores(context!!, cores)
+                    cpuCoreList.adapter = AdapterCpuCores(context!!, cores)
                 } else {
-                    (cpu_core_list.adapter as AdapterCpuCores).setData(cores)
+                    (cpuCoreList.adapter as AdapterCpuCores).setData(cores)
                 }
             } catch (ex: Exception) {
-                Log.e("Exception", ex.message)
+                Log.e("Exception", ex.message ?: "Unknown error")
             }
         }
         updateTick++

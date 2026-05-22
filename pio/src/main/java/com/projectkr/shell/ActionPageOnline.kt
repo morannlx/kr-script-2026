@@ -15,13 +15,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.*
+import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import com.omarea.common.shared.FilePathResolver
 import com.omarea.common.ui.DialogHelper
 import com.omarea.common.ui.ProgressBarDialog
@@ -29,19 +31,35 @@ import com.omarea.common.ui.ThemeMode
 import com.omarea.krscript.WebViewInjector
 import com.omarea.krscript.downloader.Downloader
 import com.omarea.krscript.ui.ParamsFileChooserRender
-import kotlinx.android.synthetic.main.activity_action_page_online.*
+import com.omarea.krscript.R as KrR
 import java.util.*
 
 class ActionPageOnline : AppCompatActivity() {
     private val progressBarDialog = ProgressBarDialog(this)
 
     private lateinit var themeMode: ThemeMode
+    private lateinit var krOnlineWebview: WebView
+    private lateinit var krOnlineRoot: View
+    private lateinit var krDownloadUrl: TextView
+    private lateinit var krDownloadState: View
+    private lateinit var krDownloadName: TextView
+    private lateinit var krDownloadNameCopy: View
+    private lateinit var krDownloadUrlCopy: View
+    private lateinit var krDownloadProgress: ProgressBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         themeMode = ThemeModeState.switchTheme(this)
 
         setContentView(R.layout.activity_action_page_online)
+        krOnlineRoot = findViewById(R.id.kr_online_root)
+        krOnlineWebview = findViewById(R.id.kr_online_webview)
+        krDownloadUrl = findViewById(R.id.kr_download_url)
+        krDownloadState = findViewById(R.id.kr_download_state)
+        krDownloadName = findViewById(R.id.kr_download_name)
+        krDownloadNameCopy = findViewById(R.id.kr_download_name_copy)
+        krDownloadUrlCopy = findViewById(R.id.kr_download_url_copy)
+        krDownloadProgress = findViewById(R.id.kr_download_progress)
         val toolbar = findViewById<View>(R.id.toolbar) as Toolbar
         setSupportActionBar(toolbar)
         setTitle(R.string.app_name)
@@ -89,7 +107,7 @@ class ActionPageOnline : AppCompatActivity() {
         }
         getWindow().decorView.systemUiVisibility = flags
 
-        kr_online_root.fitsSystemWindows = true
+        krOnlineRoot.fitsSystemWindows = true
     }
 
     private fun loadIntentData() {
@@ -128,17 +146,17 @@ class ActionPageOnline : AppCompatActivity() {
                 if (extras.containsKey("downloadUrl")) {
                     val downloader = Downloader(this)
                     val url = extras.getString("downloadUrl")!!
-                    val taskAliasId = if (extras.containsKey("taskId")) extras.getString("taskId") else UUID.randomUUID().toString()
+                    val taskAliasId = if (extras.containsKey("taskId")) extras.getString("taskId") ?: UUID.randomUUID().toString() else UUID.randomUUID().toString()
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                         downloader.saveTaskStatus(taskAliasId, 0)
 
                         requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE), 2);
-                        DialogHelper.helpInfo(this, "", getString(R.string.kr_write_external_storage))
+                        DialogHelper.helpInfo(this, "", getString(KrR.string.kr_write_external_storage))
                     } else {
                         val downloadId = downloader.downloadBySystem(url, null, null, taskAliasId)
                         if (downloadId != null) {
-                            kr_download_url.text = url
+                            krDownloadUrl.text = url
                             val autoClose = extras.containsKey("autoClose") && extras.getBoolean("autoClose")
 
                             downloader.saveTaskStatus(taskAliasId, 0)
@@ -153,13 +171,13 @@ class ActionPageOnline : AppCompatActivity() {
     }
 
     private fun initWebview(url: String?) {
-        kr_online_webview.visibility = View.VISIBLE
-        kr_online_webview.webChromeClient = object : WebChromeClient() {
+        krOnlineWebview.visibility = View.VISIBLE
+        krOnlineWebview.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                 DialogHelper.animDialog(
                         AlertDialog.Builder(this@ActionPageOnline)
                                 .setMessage(message)
-                                .setPositiveButton(R.string.btn_confirm, { _, _ -> })
+                                .setPositiveButton(KrR.string.btn_confirm, { _, _ -> })
                                 .setOnDismissListener {
                                     result?.confirm()
                                 }
@@ -172,10 +190,10 @@ class ActionPageOnline : AppCompatActivity() {
                 DialogHelper.animDialog(
                         AlertDialog.Builder(this@ActionPageOnline)
                                 .setMessage(message)
-                                .setPositiveButton(R.string.btn_confirm) { _, _ ->
+                                .setPositiveButton(KrR.string.btn_confirm) { _, _ ->
                                     result?.confirm()
                                 }
-                                .setNeutralButton(R.string.btn_cancel) { _, _ ->
+                                .setNeutralButton(KrR.string.btn_cancel) { _, _ ->
                                     result?.cancel()
                                 }
                                 .create()
@@ -184,7 +202,7 @@ class ActionPageOnline : AppCompatActivity() {
             }
         }
 
-        kr_online_webview.webViewClient = object : WebViewClient() {
+        krOnlineWebview.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 progressBarDialog.hideDialog()
@@ -214,9 +232,9 @@ class ActionPageOnline : AppCompatActivity() {
             }
         }
 
-        kr_online_webview.loadUrl(url)
+        krOnlineWebview.loadUrl(url ?: return)
 
-        WebViewInjector(kr_online_webview,
+        WebViewInjector(krOnlineWebview,
                 object : ParamsFileChooserRender.FileChooserInterface {
                     override fun openFileChooser(fileSelectedInterface: ParamsFileChooserRender.FileSelectedInterface): Boolean {
                         return chooseFilePath(fileSelectedInterface)
@@ -229,7 +247,7 @@ class ActionPageOnline : AppCompatActivity() {
     private fun chooseFilePath(fileSelectedInterface: ParamsFileChooserRender.FileSelectedInterface): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE), 2);
-            Toast.makeText(this, getString(R.string.kr_write_external_storage), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(KrR.string.kr_write_external_storage), Toast.LENGTH_LONG).show()
             return false
         } else {
             try {
@@ -270,8 +288,8 @@ class ActionPageOnline : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK && kr_online_webview.canGoBack()) {
-            kr_online_webview.goBack()
+        if (keyCode == KeyEvent.KEYCODE_BACK && krOnlineWebview.canGoBack()) {
+            krOnlineWebview.goBack()
             return true
         } else {
             return super.onKeyDown(keyCode, event)
@@ -295,20 +313,20 @@ class ActionPageOnline : AppCompatActivity() {
      * 监视下载进度
      */
     private fun watchDownloadProgress(downloadId: Long, autoClose: Boolean, taskAliasId: String) {
-        kr_download_state.visibility = View.VISIBLE
+        krDownloadState.visibility = View.VISIBLE
 
         val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val query = DownloadManager.Query().setFilterById(downloadId)
 
-        kr_download_name_copy.setOnClickListener {
+        krDownloadNameCopy.setOnClickListener {
             val myClipboard: ClipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val myClip = ClipData.newPlainText("text", kr_download_name.text.toString())
+            val myClip = ClipData.newPlainText("text", krDownloadName.text.toString())
             myClipboard.setPrimaryClip(myClip)
             Toast.makeText(this@ActionPageOnline, getString(R.string.copy_success), Toast.LENGTH_SHORT).show()
         }
-        kr_download_url_copy.setOnClickListener {
+        krDownloadUrlCopy.setOnClickListener {
             val myClipboard: ClipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val myClip = ClipData.newPlainText("text", kr_download_url.text.toString())
+            val myClip = ClipData.newPlainText("text", krDownloadUrl.text.toString())
             myClipboard.setPrimaryClip(myClip)
             Toast.makeText(this@ActionPageOnline, getString(R.string.copy_success), Toast.LENGTH_SHORT).show()
         }
@@ -340,10 +358,10 @@ class ActionPageOnline : AppCompatActivity() {
                     }
 
                     handler.post {
-                        kr_download_name.text = fileName
-                        kr_download_progress.progress = ratio
-                        kr_download_progress.isIndeterminate = false
-                        setTitle(R.string.kr_download_downloading)
+                        krDownloadName.text = fileName
+                        krDownloadProgress.progress = ratio
+                        krDownloadProgress.isIndeterminate = false
+                        setTitle(KrR.string.kr_download_downloading)
                         downloader.saveTaskStatus(taskAliasId, ratio)
                     }
 
@@ -352,8 +370,8 @@ class ActionPageOnline : AppCompatActivity() {
                         downloader.saveTaskCompleted(downloadId, absPath)
 
                         handler.post {
-                            setTitle(R.string.kr_download_completed)
-                            kr_download_progress.visibility = View.GONE
+                            setTitle(KrR.string.kr_download_completed)
+                            krDownloadProgress.visibility = View.GONE
                             stopWatchDownloadProgress()
 
                             val result = Intent()

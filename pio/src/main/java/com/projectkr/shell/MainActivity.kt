@@ -16,6 +16,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.CompoundButton
+import android.widget.TabHost
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
@@ -33,12 +34,17 @@ import com.omarea.krscript.ui.ParamsFileChooserRender
 import com.omarea.vtools.FloatMonitor
 import com.projectkr.shell.permissions.CheckRootStatus
 import com.projectkr.shell.ui.TabIconHelper
-import kotlinx.android.synthetic.main.activity_main.*
+import com.omarea.krscript.R as KrR
 
 class MainActivity : AppCompatActivity() {
     private val progressBarDialog = ProgressBarDialog(this)
     private var handler = Handler()
     private var krScriptConfig = KrScriptConfig()
+
+    private lateinit var mainTabhost: TabHost
+    private lateinit var mainTabhostCpu: View
+    private lateinit var mainTabhost2: View
+    private lateinit var mainTabhost3: View
 
     private fun checkPermission(permission: String): Boolean = PermissionChecker.checkSelfPermission(this, permission) == PermissionChecker.PERMISSION_GRANTED
 
@@ -47,7 +53,11 @@ class MainActivity : AppCompatActivity() {
         ThemeModeState.switchTheme(this)
         setContentView(R.layout.activity_main)
 
-        //supportActionBar!!.elevation = 0f
+        mainTabhost = findViewById(R.id.main_tabhost)
+        mainTabhostCpu = findViewById(R.id.main_tabhost_cpu)
+        mainTabhost2 = findViewById(R.id.main_tabhost_2)
+        mainTabhost3 = findViewById(R.id.main_tabhost_3)
+
         val toolbar = findViewById<View>(R.id.toolbar) as Toolbar
         setSupportActionBar(toolbar)
         setTitle(R.string.app_name)
@@ -55,14 +65,14 @@ class MainActivity : AppCompatActivity() {
         krScriptConfig = KrScriptConfig()
 
 
-        main_tabhost.setup()
-        val tabIconHelper = TabIconHelper(main_tabhost, this)
+        mainTabhost.setup()
+        val tabIconHelper = TabIconHelper(mainTabhost, this)
         if (CheckRootStatus.lastCheckResult && krScriptConfig.allowHomePage) {
             tabIconHelper.newTabSpec(getString(R.string.tab_home), getDrawable(R.drawable.tab_home)!!, R.id.main_tabhost_cpu)
         } else {
-            main_tabhost_cpu.visibility = View.GONE
+            mainTabhostCpu.visibility = View.GONE
         }
-        main_tabhost.setOnTabChangedListener {
+        mainTabhost.setOnTabChangedListener {
             tabIconHelper.updateHighlight()
         }
 
@@ -80,14 +90,14 @@ class MainActivity : AppCompatActivity() {
                     updateFavoritesTab(favorites, favoritesConfig)
                     tabIconHelper.newTabSpec(getString(R.string.tab_favorites), ContextCompat.getDrawable(this, R.drawable.tab_favorites)!!, R.id.main_tabhost_2)
                 } else {
-                    main_tabhost_2.visibility = View.GONE
+                    mainTabhost2.visibility = View.GONE
                 }
 
                 if (pages != null && pages.size > 0) {
                     updateMoreTab(pages, page2Config)
                     tabIconHelper.newTabSpec(getString(R.string.tab_pages), ContextCompat.getDrawable(this, R.drawable.tab_pages)!!, R.id.main_tabhost_3)
                 } else {
-                    main_tabhost_3.visibility = View.GONE
+                    mainTabhost3.visibility = View.GONE
                 }
             }
         }).start()
@@ -159,7 +169,6 @@ class MainActivity : AppCompatActivity() {
                 if (runnableNode.autoFinish ) {
                     finishAndRemoveTask()
                 } else if (runnableNode.reloadPage) {
-                    // TODO:多线程优化
                     if (isFavoritesTab) {
                         reloadFavoritesTab()
                     } else {
@@ -217,7 +226,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun chooseFilePath(fileSelectedInterface: ParamsFileChooserRender.FileSelectedInterface): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, getString(R.string.kr_write_external_storage), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(KrR.string.kr_write_external_storage), Toast.LENGTH_LONG).show()
             requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 2);
             return false
         } else {
@@ -285,7 +294,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main, menu)
 
-        menu.findItem(R.id.action_graph).isVisible = (main_tabhost_cpu.visibility == View.VISIBLE)
+        menu.findItem(R.id.action_graph).isVisible = (mainTabhostCpu.visibility == View.VISIBLE)
 
         return true
     }
@@ -301,7 +310,7 @@ class MainActivity : AppCompatActivity() {
                     val isChecked = (it as CompoundButton).isChecked
                     if (isChecked && !checkPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
                         it.isChecked = false
-                        Toast.makeText(this@MainActivity, R.string.kr_write_external_storage, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, KrR.string.kr_write_external_storage, Toast.LENGTH_SHORT).show()
                     } else {
                         themeConfig.setAllowTransparentUI(isChecked)
                     }
@@ -323,9 +332,6 @@ class MainActivity : AppCompatActivity() {
                         FloatMonitor(this).showPopupWindow()
                         Toast.makeText(this, getString(R.string.float_monitor_tips), Toast.LENGTH_LONG).show()
                     } else {
-                        //若没有权限，提示获取
-                        //val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
-                        //startActivity(intent);
                         val intent = Intent()
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         intent.action = "android.settings.APPLICATION_DETAILS_SETTINGS"

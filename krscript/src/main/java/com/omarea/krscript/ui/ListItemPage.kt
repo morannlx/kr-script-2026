@@ -3,6 +3,7 @@ package com.omarea.krscript.ui
 import android.content.Context
 import android.view.View
 import android.widget.ImageView
+import androidx.core.content.ContextCompat
 import com.omarea.krscript.R
 import com.omarea.krscript.model.PageNode
 
@@ -11,6 +12,6 @@ class ListItemPage(context: Context, config: PageNode) : ListItemClickable(conte
 
     init {
         widgetView?.visibility = View.VISIBLE
-        widgetView?.setImageDrawable(context.getDrawable(R.drawable.kr_arrow))
+        widgetView?.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.kr_arrow))
     }
 }

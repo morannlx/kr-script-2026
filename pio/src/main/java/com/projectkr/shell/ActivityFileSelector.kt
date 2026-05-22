@@ -10,6 +10,7 @@ import android.os.Environment
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.widget.ListView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
@@ -17,7 +18,6 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.PermissionChecker
 import com.omarea.common.ui.ProgressBarDialog
 import com.projectkr.shell.ui.AdapterFileSelector
-import kotlinx.android.synthetic.main.activity_file_selector.*
 import java.io.File
 
 class ActivityFileSelector : AppCompatActivity() {
@@ -29,6 +29,7 @@ class ActivityFileSelector : AppCompatActivity() {
     private var adapterFileSelector: AdapterFileSelector? = null
     var extension = ""
     var mode = MODE_FILE
+    private lateinit var fileSelectorList: ListView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // TODO:ThemeSwitch.switchTheme(this)
@@ -36,6 +37,7 @@ class ActivityFileSelector : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_file_selector)
 
+        fileSelectorList = findViewById(R.id.file_selector_list)
         val toolbar = findViewById<View>(R.id.toolbar) as Toolbar
         setSupportActionBar(toolbar)
         // setTitle(R.string.app_name)
@@ -47,9 +49,10 @@ class ActivityFileSelector : AppCompatActivity() {
             finish()
         }
 
-        intent.extras?.run {
+        val extras = intent.extras
+        extras?.run {
             if (containsKey("extension") == true) {
-                extension = "" + intent.extras.getString("extension")
+                extension = "" + extras.getString("extension")
                 if (!extension.startsWith(".")) {
                     extension = ".$extension"
                 }
@@ -126,7 +129,7 @@ class ActivityFileSelector : AppCompatActivity() {
                     AdapterFileSelector.FileChooser(sdcard, onSelected, ProgressBarDialog(this), extension)
                 }
 
-                file_selector_list.adapter = adapterFileSelector
+                fileSelectorList.adapter = adapterFileSelector
             }
         } else {
             requestPermissions()

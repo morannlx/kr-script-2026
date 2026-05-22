@@ -9,19 +9,22 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import androidx.core.app.ActivityCompat
-import androidx.core.content.PermissionChecker
-import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.PermissionChecker
+import android.util.TypedValue
 import com.omarea.common.shell.ShellExecutor
 import com.omarea.krscript.executor.ScriptEnvironmen
 import com.projectkr.shell.permissions.CheckRootStatus
-import kotlinx.android.synthetic.main.activity_splash.*
 import java.io.BufferedReader
 import java.io.DataOutputStream
 
 class SplashActivity : Activity() {
+    private lateinit var startLogo: View
+    private lateinit var startStateText: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -33,6 +36,8 @@ class SplashActivity : Activity() {
         }
 
         setContentView(R.layout.activity_splash)
+        startLogo = findViewById(R.id.start_logo)
+        startStateText = findViewById(R.id.start_state_text)
         updateThemeStyle()
 
         checkPermissions()
@@ -43,11 +48,7 @@ class SplashActivity : Activity() {
      */
     private fun updateThemeStyle() {
         getWindow().setNavigationBarColor(getColorAccent())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            window.setNavigationBarColor(getColor(R.color.splash_bg_color))
-        } else {
-            window.setNavigationBarColor(resources.getColor(R.color.splash_bg_color))
-        }
+        window.setNavigationBarColor(ContextCompat.getColor(this, R.color.splash_bg_color))
 
         //  得到当前界面的装饰视图
         if (Build.VERSION.SDK_INT >= 21) {
@@ -62,7 +63,7 @@ class SplashActivity : Activity() {
 
     private fun getColorAccent(): Int {
         val typedValue = TypedValue()
-        this.theme.resolveAttribute(R.attr.colorAccent, typedValue, true)
+        this.theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, typedValue, true)
         return typedValue.data
     }
 
@@ -70,9 +71,9 @@ class SplashActivity : Activity() {
      * 开始检查必需权限
      */
     private fun checkPermissions() {
-        start_logo.visibility = View.VISIBLE
+        startLogo.visibility = View.VISIBLE
         checkRoot(Runnable {
-            start_state_text.text = getString(R.string.pio_permission_checking)
+            startStateText.text = getString(R.string.pio_permission_checking)
             hasRoot = true
 
             /*
@@ -135,11 +136,11 @@ class SplashActivity : Activity() {
      * 启动完成
      */
     private fun startToFinish() {
-        start_state_text.text = getString(R.string.pop_started)
+        startStateText.text = getString(R.string.pop_started)
 
         val config = KrScriptConfig().init(this)
         if (config.beforeStartSh.isNotEmpty()) {
-            BeforeStartThread(this, config, UpdateLogViewHandler(start_state_text, Runnable {
+            BeforeStartThread(this, config, UpdateLogViewHandler(startStateText, Runnable {
                 gotoHome()
             })).start()
         } else {

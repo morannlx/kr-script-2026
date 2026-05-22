@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import androidx.core.content.ContextCompat
 import com.omarea.krscript.R
 import com.omarea.krscript.model.ClickableNode
 
@@ -29,7 +30,7 @@ class IconPathAnalysis {
                 return bitmap2Drawable(BitmapFactory.decodeStream(this)) // BitmapDrawable.createFromStream(inputStream, "")
             }
         }
-        return if (useDefault) context.getDrawable(R.drawable.kr_shortcut_logo)!! else null
+        return if (useDefault) ContextCompat.getDrawable(context, R.drawable.kr_shortcut_logo)!! else null
     }
 
     fun loadIcon(context: Context, clickableNode: ClickableNode): Drawable? {

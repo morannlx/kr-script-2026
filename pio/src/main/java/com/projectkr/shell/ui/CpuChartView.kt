@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
 import com.projectkr.shell.R
 
 class CpuChartView : View {
@@ -132,13 +133,13 @@ class CpuChartView : View {
     private fun drawCycle(canvas: Canvas) {
         cyclePaint!!.color = 0x22888888
         cyclePaint!!.strokeCap = Paint.Cap.ROUND
-        canvas.drawArc(RectF(0f, 0f, mRadius, mRadius), 0f, 360f, false, cyclePaint)
+        canvas.drawArc(RectF(0f, 0f, mRadius, mRadius), 0f, 360f, false, cyclePaint!!)
         /*
         if (ratio == 0) {
             return
         }
         */
-        cyclePaint!!.color = resources.getColor(R.color.colorAccent)
+        cyclePaint!!.color = ContextCompat.getColor(context, R.color.colorAccent)
         cyclePaint!!.alpha = (ratio * 255 / 100);
 
         if (ratio < 1 && (ratioState <= 2)) {

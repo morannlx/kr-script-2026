@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
 import com.projectkr.shell.R
 import java.util.concurrent.LinkedBlockingQueue
 
@@ -60,7 +61,7 @@ class CpuChartBarView : View {
             mainPaint!!.style = Paint.Style.FILL
             strokeWidth = this.width.toFloat() / 5
             mainPaint!!.strokeWidth = 0f
-            mainPaint!!.color = resources.getColor(R.color.colorAccent)
+            mainPaint!!.color = ContextCompat.getColor(context, R.color.colorAccent)
         }
 
         var index = 0
